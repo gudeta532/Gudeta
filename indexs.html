@@ -44,44 +44,43 @@
   <div id="result"></div>
 
   <!-- JavaScript to handle submission -->
-  <script>
-    const form = document.getElementById('contactForm');
-    const result = document.getElementById('result');
+  const sheetName = 'Sheet1'; // Make sure this matches your tab name at the bottom
+const scriptProp = PropertiesService.getScriptProperties();
 
-    form.addEventListener('submit', function(e) {
-      e.preventDefault(); // Prevents the page from reloading
-      
-      const formData = new FormData(form);
-      const object = Object.fromEntries(formData);
-      const json = JSON.stringify(object);
+function initialSetup() {
+  const activeSpreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  scriptProp.setProperty('key', activeSpreadsheet.getId());
+}
 
-      result.innerHTML = "Sending...";
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.tryLock(10000);
 
-      fetch('Sheet1', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: json
-      })
-      .then(async (response) => {
-        let jsonResponse = await response.json();
-        if (response.status == 200) {
-          result.style.color = "green";
-          result.innerHTML = "Form submitted successfully!";
-          form.reset(); // Clears the form fields
-        } else {
-          result.style.color = "red";
-          result.innerHTML = jsonResponse.message;
-        }
-      })
-      .catch(error => {
-        result.style.color = "red";
-        result.innerHTML = "Something went wrong!";
-      });
+  try {
+    const doc = SpreadsheetApp.openById(scriptProp.getProperty('key'));
+    const sheet = doc.getSheetByName(sheetName);
+
+    const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    const nextRow = sheet.getLastRow() + 1;
+
+    const newRow = headers.map(function(header) {
+      return header === 'Timestamp' ? new Date() : e.parameter[header];
     });
-  </script>
+
+    sheet.getRange(nextRow, 1, 1, newRow.length).setValues([newRow]);
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ 'result': 'success', 'row': nextRow }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (e) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ 'result': 'error', 'error': e }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 
 </body>
 </html>
