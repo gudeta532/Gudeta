@@ -1,1 +1,88 @@
-# Gudeta
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GitHub Pages Contact Form</title>
+  <style>
+    body { font-family: sans-serif; max-width: 500px; margin: 40px auto; padding: 20px; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 5px; font-weight: bold; }
+    input, textarea { width: 100%; padding: 8px; box-sizing: border-box; }
+    button { padding: 10px 15px; background: #2ea44f; color: white; border: none; cursor: pointer; }
+    button:hover { background: #2c974b; }
+    #result { margin-top: 15px; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <h2>Contact Us</h2>
+
+  <!-- Form HTML -->
+  <form id="contactForm">
+    <!-- Replace with your actual Access Key -->
+    <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY_HERE">
+
+    <div class="form-group">
+      <label for="name">Name</label>
+      <input type="text" id="name" name="name" required>
+    </div>
+
+    <div class="form-group">
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" required>
+    </div>
+
+    <div class="form-group">
+      <label for="message">Message</label>
+      <textarea id="message" name="message" rows="4" required></textarea>
+    </div>
+
+    <button type="submit">Send Message</button>
+  </form>
+
+  <div id="result"></div>
+
+  <!-- JavaScript to handle submission -->
+  <script>
+    const form = document.getElementById('contactForm');
+    const result = document.getElementById('result');
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault(); // Prevents the page from reloading
+      
+      const formData = new FormData(form);
+      const object = Object.fromEntries(formData);
+      const json = JSON.stringify(object);
+
+      result.innerHTML = "Sending...";
+
+      fetch('https://web3forms.com', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: json
+      })
+      .then(async (response) => {
+        let jsonResponse = await response.json();
+        if (response.status == 200) {
+          result.style.color = "green";
+          result.innerHTML = "Form submitted successfully!";
+          form.reset(); // Clears the form fields
+        } else {
+          result.style.color = "red";
+          result.innerHTML = jsonResponse.message;
+        }
+      })
+      .catch(error => {
+        result.style.color = "red";
+        result.innerHTML = "Something went wrong!";
+      });
+    });
+  </script>
+
+</body>
+</html>
+
